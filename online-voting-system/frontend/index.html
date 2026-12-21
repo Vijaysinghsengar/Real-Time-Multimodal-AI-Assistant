@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicTrust — Cryptographic Online Voting System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">CT</div>
+      <div>
+        <h1>CivicTrust E-Voting</h1>
+        <p class="subtitle">Zero-Knowledge · Chaum Blind Tokens · Homomorphic Tally · SHA-256 Ledger</p>
+      </div>
+    </div>
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="voter">Voter Booth (Phases 1–4)</button>
+      <button class="tab-btn" data-tab="verify">Receipt &amp; Ledger Audit</button>
+      <button class="tab-btn" data-tab="admin">Authority &amp; Trustees (Phase 1 &amp; 5)</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Election Banner -->
+    <section class="card election-banner" id="electionBanner">
+      <div class="banner-left">
+        <span class="pill" id="electionStatusPill">LOADING...</span>
+        <h2 id="electionTitle">Loading Active Election...</h2>
+        <p id="electionDesc" class="muted"></p>
+      </div>
+      <div class="banner-stats">
+        <div class="stat-box">
+          <span class="stat-label">Election ID</span>
+          <strong id="statElectionId">—</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Ballots Cast</span>
+          <strong id="statBallots">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Threshold</span>
+          <strong id="statThreshold">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: VOTER BOOTH -->
+    <section class="tab-panel active" id="tab-voter">
+      <div class="phase-stepper">
+        <div class="step-pill active" id="step-pill-1">1. Register &amp; Eligibility</div>
+        <div class="step-pill" id="step-pill-2">2. MFA &amp; Biometrics</div>
+        <div class="step-pill" id="step-pill-3">3. Blind Token Decoupling</div>
+        <div class="step-pill" id="step-pill-4">4. Client-Encrypted Vote</div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Phase 1: Registration -->
+        <div class="card">
+          <h3>Phase 1 · Eligibility Verification &amp; Registration</h3>
+          <p class="muted small">
+            Demo eligible IDs preloaded: <code>AADHAAR: 1234-5678-9012</code>,
+            <code>VOTER_ID: EPIC-2026-001</code>, <code>STUDENT_ID: STU-2026-101</code>
+          </p>
+          <form id="registerForm" class="stack">
+            <div class="row-2">
+              <label>ID Type
+                <select name="id_type" id="regIdType">
+                  <option value="AADHAAR">Aadhaar</option>
+                  <option value="VOTER_ID">Voter ID (EPIC)</option>
+                  <option value="STUDENT_ID">Student ID</option>
+                  <option value="EMPLOYEE_ID">Employee ID</option>
+                </select>
+              </label>
+              <label>ID Number
+                <input type="text" id="regNationalId" value="1234-5678-9012" required />
+              </label>
+            </div>
+            <div class="row-2">
+              <label>Full Name
+                <input type="text" id="regFullName" value="Rohan Verma" required />
+              </label>
+              <label>Email / Mobile
+                <input type="text" id="regContact" value="rohan@example.org" required />
+              </label>
+            </div>
+            <label>Password
+              <input type="password" id="regPassword" value="VoteSecure#2026" required />
+            </label>
+            <div class="biometric-box">
+              <div class="bio-header">
+                <span>Optional OpenCV Face Enrollment</span>
+                <button type="button" class="btn-secondary btn-sm" id="btnToggleCamReg">Enable Webcam</button>
+              </div>
+              <video id="camVideoReg" autoplay playsinline muted class="cam-preview hidden"></video>
+              <div class="row-2 hidden" id="camActionsReg">
+                <button type="button" class="btn-secondary btn-sm" id="btnCaptureReg">Capture Face Frame</button>
+                <span id="regFaceStatus" class="small muted">No face captured</span>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Verify Eligibility &amp; Register</button>
+          </form>
+          <div id="regOutput" class="console-out hidden"></div>
+        </div>
+
+        <!-- Phase 2: Login + MFA -->
+        <div class="card">
+          <h3>Phase 2 · Multi-Factor Authentication (MFA)</h3>
+          <p class="muted small">
+            Verifies password + one-time OTP (+ OpenCV face &amp; liveness check if enrolled).
+          </p>
+          <form id="loginForm" class="stack">
+            <div class="row-2">
+              <label>ID Type
+                <select id="loginIdType">
+                  <option value="AADHAAR">Aadhaar</option>
+                  <option value="VOTER_ID">Voter ID (EPIC)</option>
+                  <option value="STUDENT_ID">Student ID</option>
+                  <option value="EMPLOYEE_ID">Employee ID</option>
+                </select>
+              </label>
+              <label>ID Number
+                <input type="text" id="loginNationalId" value="1234-5678-9012" required />
+              </label>
+            </div>
+            <div class="row-2">
+              <label>Password
+                <input type="password" id="loginPassword" value="VoteSecure#2026" required />
+              </label>
+              <label>OTP Channel
+                <select id="loginChannel">
+                  <option value="SMS">Mobile SMS</option>
+                  <option value="EMAIL">Email</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="btn-primary">Authenticate &amp; Request OTP</button>
+          </form>
+
+          <form id="mfaForm" class="stack hidden mfa-section">
+            <div class="otp-banner" id="otpBanner"></div>
+            <label>Enter 6-Digit OTP
+              <input type="text" id="mfaOtpInput" placeholder="6-digit OTP" required />
+            </label>
+            <div id="mfaBioBox" class="biometric-box hidden">
+              <div class="bio-header">
+                <span>Biometric Face + Liveness Check Required</span>
+                <button type="button" class="btn-secondary btn-sm" id="btnToggleCamMfa">Start Camera</button>
+              </div>
+              <video id="camVideoMfa" autoplay playsinline muted class="cam-preview hidden"></video>
+              <button type="button" class="btn-secondary btn-sm hidden" id="btnCaptureMfa">Capture Liveness Pair</button>
+              <span id="mfaFaceStatus" class="small muted"></span>
+            </div>
+            <button type="submit" class="btn-success">Verify MFA &amp; Check Voting Flag</button>
+          </form>
+          <div id="mfaOutput" class="console-out hidden"></div>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-16">
+        <!-- Phase 3: Ballot Decoupling -->
+        <div class="card">
+          <h3>Phase 3 · Chaum Blind Signature Anonymization</h3>
+          <p class="muted small">
+            Your browser generates a secret random ballot token, blinds it with factor <code>r</code>,
+            gets it signed by the Authority (which marks you <em>Voted</em> in Identity DB), and unblinds it locally.
+            The Authority never sees your ballot token.
+          </p>
+          <div class="stack">
+            <button type="button" id="btnBlindToken" class="btn-primary" disabled>
+              Generate &amp; Request Blind Ballot Token
+            </button>
+            <div id="blindOutput" class="console-out hidden"></div>
+          </div>
+        </div>
+
+        <!-- Phase 4: Client-Side Encrypted Vote -->
+        <div class="card">
+          <h3>Phase 4 · Client-Side Paillier Encryption &amp; Cast</h3>
+          <p class="muted small">
+            Select a candidate. Your browser encrypts a one-hot vote vector with Paillier HE and builds
+            Chaum-Pedersen Zero-Knowledge Proofs <strong>before</strong> transmitting anything.
+          </p>
+          <div id="candidateList" class="candidate-grid"></div>
+          <button type="button" id="btnCastVote" class="btn-success mt-12" disabled>
+            Encrypt Locally &amp; Cast Anonymous Ballot
+          </button>
+          <div id="castOutput" class="console-out hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RECEIPT & BLOCKCHAIN LEDGER -->
+    <section class="tab-panel" id="tab-verify">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Cryptographic Receipt &amp; Merkle Inclusion Verifier</h3>
+          <p class="muted small">
+            Paste your ballot receipt hash to verify inclusion in the immutable SHA-256 Merkle ledger
+            without revealing your vote choice.
+          </p>
+          <form id="verifyReceiptForm" class="stack">
+            <label>Ballot Receipt Hash (SHA-256)
+              <input type="text" id="receiptHashInput" placeholder="64-char hex receipt hash" required />
+            </label>
+            <button type="submit" class="btn-primary">Verify Merkle Inclusion Proof</button>
+          </form>
+          <div id="verifyOutput" class="console-out hidden"></div>
+        </div>
+
+        <div class="card">
+          <h3>End-to-End Integrity &amp; Reconciliation Audit</h3>
+          <p class="muted small">
+            Verifies full blockchain hash links, Merkle roots, ZKP validity on all ballots,
+            and reconciliation (<code>ballots_cast == voters_checked_in</code>).
+          </p>
+          <button type="button" id="btnRefreshLedger" class="btn-secondary">Refresh Audit &amp; Ledger</button>
+          <div id="auditSummary" class="audit-grid mt-12"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h3>Public SHA-256 Blockchain Explorer</h3>
+        <div id="blockchainExplorer" class="chain-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AUTHORITY & TRUSTEE CONSOLE -->
+    <section class="tab-panel" id="tab-admin">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Phase 1 · Authority Setup &amp; Eligible Roll</h3>
+          <div class="stack">
+            <label>Admin API Key
+              <input type="password" id="adminKeyInput" value="admin-secret-demo-key" />
+            </label>
+            <div class="row-2">
+              <button type="button" id="btnLoadEligible" class="btn-secondary">View Eligible Roll</button>
+              <button type="button" id="btnAddSampleVoter" class="btn-secondary">Add Quick Eligible Voter</button>
+            </div>
+            <div id="adminEligibilityOut" class="console-out hidden"></div>
+          </div>
+          <hr class="divider" />
+          <h4>Create Custom Election</h4>
+          <form id="createElectionForm" class="stack">
+            <div class="row-2">
+              <label>Election ID <input type="text" id="newElecId" placeholder="CITY-2026" required /></label>
+              <label>Title <input type="text" id="newElecTitle" placeholder="City Referendum" required /></label>
+            </div>
+            <div class="row-2">
+              <label>Threshold (t) <input type="number" id="newElecT" value="2" min="1" max="5" /></label>
+              <label>Trustees (n) <input type="number" id="newElecN" value="3" min="2" max="5" /></label>
+            </div>
+            <label>Candidates (comma-separated)
+              <input type="text" id="newElecCands" value="Option Yes, Option No, Abstain" required />
+            </label>
+            <button type="submit" class="btn-primary">Deploy Election Smart Contract</button>
+          </form>
+          <div id="createElecOut" class="console-out hidden"></div>
+        </div>
+
+        <div class="card">
+          <h3>Phase 5 · Polls Close &amp; Multi-Key Threshold Tally</h3>
+          <p class="muted small">
+            No single administrator can decrypt ballots. Close polls, collect <code>t-of-n</code>
+            Shamir trustee shares, and homomorphically decrypt only the aggregated vote totals.
+          </p>
+          <div class="stack">
+            <div class="row-2">
+              <button type="button" id="btnClosePolls" class="btn-danger">1. Close Polls</button>
+              <button type="button" id="btnLoadDemoShares" class="btn-secondary">Load Demo Trustee Shares</button>
+            </div>
+            <label>Submit Trustee Share JSON
+              <textarea id="trusteeShareInput" rows="4" placeholder='{"index": 1, "value": "...", "prime": "...", "threshold": 2, "total_shares": 3}'></textarea>
+            </label>
+            <div class="row-2">
+              <button type="button" id="btnSubmitShare" class="btn-primary">2. Submit Trustee Share</button>
+              <button type="button" id="btnRunTally" class="btn-success">3. Run Homomorphic Tally</button>
+            </div>
+            <div id="tallyOutput" class="console-out hidden"></div>
+            <div id="tallyChart" class="tally-bars"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/crypto.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multimodal RAG AI Assistant | Student & Professional Modes</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="app-logo">⚡</span>
+        <div>
+          <h1>Multimodal RAG AI Assistant</h1>
+          <p class="subtitle">RAG Vector Retrieval + LLM Reasoning + FastAPI Backend</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Exactly 2 Modes -->
+      <div class="mode-switch-wrapper">
+        <span class="mode-switch-label">Mode:</span>
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" id="btn-mode-student" data-mode="student">
+            🎓 Student Mode
+          </button>
+          <button type="button" class="mode-btn" id="btn-mode-professional" data-mode="professional">
+            💼 Professional Mode
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Quick 1-Click Samples -->
+    <div class="demo-strip">
+      <span class="demo-label">⚡ 1-Click Samples:</span>
+      <button type="button" class="demo-btn" id="btn-sample-article">📄 AI & RAG Research Article</button>
+      <button type="button" class="demo-btn" id="btn-sample-lecture">🎙️ Audio Lecture Notes</button>
+      <button type="button" class="demo-btn" id="btn-sample-doc">📊 Executive Project Report</button>
+    </div>
+
+    <!-- 2-Column RAG Workspace -->
+    <div class="workspace-grid">
+      <!-- LEFT: Input & Upload Panel -->
+      <div class="card left-panel">
+        <div class="panel-header">
+          <span class="panel-step">Step 1</span>
+          <h2>Upload Input & Ask Question</h2>
+        </div>
+
+        <form id="rag-form">
+          <!-- File Drop Area -->
+          <div class="upload-zone" id="upload-zone">
+            <input type="file" id="media-file-input" accept=".pdf,image/*,audio/*,text/plain">
+            <div id="drop-text-content">
+              <span class="upload-icon">📂</span>
+              <p class="upload-title"><strong>Drop your file here</strong> or click to browse</p>
+              <span class="upload-hint">Supports PDFs, Images, Audio notes, or Text documents</span>
+            </div>
+            <!-- File selected badge -->
+            <div id="file-badge" class="file-badge hidden">
+              <span class="file-badge-icon">📎</span>
+              <div class="file-badge-text">
+                <strong id="file-badge-name">document.pdf</strong>
+                <span id="file-badge-size">180 KB</span>
+              </div>
+              <button type="button" class="btn-remove-file" id="btn-remove-file" title="Remove file">✕</button>
+            </div>
+          </div>
+
+          <!-- Question Input -->
+          <div class="input-field-group">
+            <label for="user-prompt-input">Your Question or Instruction:</label>
+            <div class="input-box-wrapper">
+              <input type="text" id="user-prompt-input" value="Summarize this document and extract key takeaways." placeholder="e.g. 'What is the main finding?', 'Explain section 2 simply'">
+            </div>
+          </div>
+
+          <!-- Suggested Questions -->
+          <div class="question-chips">
+            <span class="chips-label">Sample Questions:</span>
+            <button type="button" class="q-chip" data-q="What is the main concept explained in this document?">💡 Main Concept?</button>
+            <button type="button" class="q-chip" data-q="What are the key conclusions or findings?">🎯 Key Conclusions?</button>
+            <button type="button" class="q-chip" data-q="What is the risk percentage and which clauses need to change in this document?">⚠️ Risk &amp; Clauses to Change?</button>
+            <button type="button" class="q-chip" data-q="Suggest better document clauses and leverage points for good negotiation.">🤝 Negotiation Redlines?</button>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" id="submit-btn" class="submit-action-btn">
+            <span id="submit-btn-text">✨ Process with RAG & LLM</span>
+            <span class="btn-spinner hidden" id="submit-spinner"></span>
+          </button>
+        </form>
+      </div>
+
+      <!-- RIGHT: RAG Summary & Grounded Answer Panel -->
+      <div class="card right-panel">
+        <div class="panel-header">
+          <span class="panel-step">Step 2</span>
+          <h2>RAG Summary & Direct Answer</h2>
+        </div>
+
+        <!-- Initial Placeholder -->
+        <div id="result-placeholder" class="result-placeholder">
+          <span class="placeholder-icon">📖</span>
+          <h3>Ready to Process</h3>
+          <p id="mode-welcome-text">In <strong>Student Mode</strong>, documents are summarized as clean study notes and questions are answered in simple, plain English grounded in the text.</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="result-loading" class="result-loading hidden">
+          <div class="loading-ring"></div>
+          <h3 id="loading-title">Retrieving Relevant Chunks...</h3>
+          <p id="loading-subtitle">Cosine Similarity Search &middot; LLM Answering in progress</p>
+        </div>
+
+        <!-- Result Display -->
+        <div id="result-display" class="result-display hidden">
+          <div class="result-top-bar">
+            <span class="active-mode-badge" id="active-mode-badge">🎓 Student Study Notes</span>
+            <span class="status-verified-badge">⚡ Grounded via RAG</span>
+          </div>
+
+          <!-- Direct Answer to Question (if asked) -->
+          <div id="qa-answer-box" class="qa-answer-box">
+            <h4>💬 Direct Answer to Your Question:</h4>
+            <div class="qa-bubble" id="qa-bubble-text">
+              Direct answer will appear here...
+            </div>
+          </div>
+
+          <!-- Mode Summary Box -->
+          <div class="summary-card" id="summary-card">
+            <h3 class="summary-heading" id="summary-heading">📋 Document Summary</h3>
+            <p class="summary-body" id="summary-body">
+              Document summary will appear here...
+            </p>
+          </div>
+
+          <!-- Key Takeaways List -->
+          <div class="key-points-card">
+            <h4>📌 Key Takeaways:</h4>
+            <ul id="key-points-list" class="key-points-list">
+              <!-- Injected via JS -->
+            </ul>
+          </div>
+
+          <!-- PROFESSIONAL RISK & CLAUSE NEGOTIATION DASHBOARD -->
+          <div id="prof-risk-dashboard" class="prof-risk-dashboard hidden">
+            <!-- Risk Meter Card -->
+            <div class="risk-meter-card">
+              <div class="risk-meter-header">
+                <div class="risk-meter-title">
+                  <span class="risk-meter-icon">🛡️</span>
+                  <div>
+                    <h4>Document Risk Assessment</h4>
+                    <span class="risk-meter-sub">AI-Powered Contract &amp; Deal Exposure Analysis</span>
+                  </div>
+                </div>
+                <div class="risk-score-badge" id="risk-score-badge">
+                  <span id="risk-score-value">--%</span>
+                  <span id="risk-level-tag" class="risk-tag">Assessing</span>
+                </div>
+              </div>
+              <div class="risk-progress-track">
+                <div id="risk-progress-bar" class="risk-progress-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Clauses Requiring Amendment (Redline Comparison Cards) -->
+            <div class="clauses-analysis-card">
+              <div class="clauses-header">
+                <h4>⚠️ Clauses Requiring Amendment &amp; Negotiated Redlines</h4>
+                <span class="clauses-count-badge" id="clauses-count-badge">0 Clauses Flagged</span>
+              </div>
+              <p class="clauses-subtitle">Review problematic clauses alongside balanced, market-standard alternatives ready for counter-proposals.</p>
+              <div id="clauses-list-container" class="clauses-list-container">
+                <!-- Dynamically rendered via JS -->
+              </div>
+            </div>
+
+            <!-- Strategic Negotiation Leverage Tactics -->
+            <div class="negotiation-tips-card">
+              <h4>🎯 Strategic Negotiation Leverage Points:</h4>
+              <ul id="negotiation-tips-list" class="negotiation-tips-list">
+                <!-- Dynamically rendered via JS -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Retrieved RAG Source Chunks (Proof of Retrieval) -->
+          <details class="rag-sources-accordion" id="rag-sources-accordion">
+            <summary class="sources-summary">
+              <span>🔍 View Retrieved Document Chunks (RAG Context)</span>
+              <span class="sources-arrow">▼</span>
+            </summary>
+            <div class="sources-body" id="sources-body">
+              <!-- Injected via JS -->
+            </div>
+          </details>
+
+          <!-- Interactive Follow-up Question Bar -->
+          <div class="follow-up-bar">
+            <input type="text" id="follow-up-input" placeholder="Ask another question about this document...">
+            <button type="button" id="btn-ask-follow-up" class="btn-follow-up">Ask ➔</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

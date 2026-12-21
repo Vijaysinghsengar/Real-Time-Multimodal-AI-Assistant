@@ -1,0 +1,34 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+
+# Environment & credentials
+.env
+venv/
+.venv/
+env/
+
+# Data and uploads
+uploads/*
+!uploads/.gitkeep
+data/*.db
+data/*.db-journal
+
+# Testing & Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Backup archives & runtime logs (archive contains .env)
+Real-Time_Multimodal_AI_Assistant.zip
+*.log

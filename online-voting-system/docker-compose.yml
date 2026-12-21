@@ -1,0 +1,30 @@
+services:
+  voting-app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example
+    environment:
+      IDENTITY_DATABASE_URL: sqlite:////app/data/identity.db
+      BALLOT_DATABASE_URL: sqlite:////app/data/ballots.db
+    volumes:
+      - voting_data:/app/data
+    restart: unless-stopped
+
+  # Optional separated PostgreSQL instances for production deployments:
+  # identity-db:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_DB: identity_registry
+  #     POSTGRES_USER: identity_svc
+  #     POSTGRES_PASSWORD: change_me_identity
+  # ballot-db:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_DB: ballot_ledger
+  #     POSTGRES_USER: ballot_svc
+  #     POSTGRES_PASSWORD: change_me_ballots
+
+volumes:
+  voting_data:
